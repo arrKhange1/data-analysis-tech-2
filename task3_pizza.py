@@ -34,8 +34,19 @@ def parse_line(line):
     if not line:
         return None
 
+    # ; или запятая сразу после даты — разделители полей
     if ";" in line:
         parts = [p.strip() for p in line.split(";")]
+    elif re.match(r"^\d{1,2}[./]\d{1,2}[./]\d{4},", line):
+        parts = [p.strip() for p in line.split(",")]
+        # название могло содержать цифры, цена тогда последние 2 куска
+        if len(parts) > 3 and all(re.fullmatch(r"\d+", t) for t in parts[-2:]):
+            parsed = parse_date(parts[0])
+            name = ",".join(parts[1:-2]).strip().strip('"')
+            if not parsed or not name:
+                return None
+            dt, raw = parsed
+            return (dt, raw, name, float(f"{parts[-2]}.{parts[-1]}"))
     else:
         tokens = line.split()
         if len(tokens) < 3:
